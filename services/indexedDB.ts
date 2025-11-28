@@ -1,15 +1,12 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
+
 
 /**
  * IndexedDB Service for storing large artifacts (images, PDFs, HTML)
  * Much better than localStorage for large files (no 5-10MB limit)
  */
 
-const DB_NAME = 'ArtifactToLifeDB';
-const DB_VERSION = 1;
+const DB_NAME = 'AnyLifeDB';
+const DB_VERSION = 2;
 const STORE_NAME = 'creations';
 
 export interface Creation {
@@ -43,13 +40,52 @@ class IndexedDBService {
             request.onupgradeneeded = (event) => {
                 const db = (event.target as IDBOpenDBRequest).result;
 
-                // Create object store if it doesn't exist
+                // Create object store for creations if it doesn't exist
                 if (!db.objectStoreNames.contains(STORE_NAME)) {
                     const objectStore = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
                     // Create index on timestamp for sorting
                     objectStore.createIndex('timestamp', 'timestamp', { unique: false });
                 }
+
+                // Create object store for auth (API key) if it doesn't exist
+                if (!db.objectStoreNames.contains('auth')) {
+                    db.createObjectStore('auth', { keyPath: 'id' });
+                }
             };
+        });
+    }
+
+    /**
+     * Save API Key
+     */
+    async saveApiKey(key: string): Promise<void> {
+        if (!this.db) await this.init();
+
+        return new Promise((resolve, reject) => {
+            const transaction = this.db!.transaction(['auth'], 'readwrite');
+            const objectStore = transaction.objectStore('auth');
+            const request = objectStore.put({ id: 'gemini_api_key', value: key });
+
+            request.onsuccess = () => resolve();
+            request.onerror = () => reject(request.error);
+        });
+    }
+
+    /**
+     * Get API Key
+     */
+    async getApiKey(): Promise<string | null> {
+        if (!this.db) await this.init();
+
+        return new Promise((resolve, reject) => {
+            const transaction = this.db!.transaction(['auth'], 'readonly');
+            const objectStore = transaction.objectStore('auth');
+            const request = objectStore.get('gemini_api_key');
+
+            request.onsuccess = () => {
+                resolve(request.result ? request.result.value : null);
+            };
+            request.onerror = () => reject(request.error);
         });
     }
 

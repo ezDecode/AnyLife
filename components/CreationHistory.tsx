@@ -1,7 +1,3 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
-*/
 import React from 'react';
 import { ClockIcon, ArrowRightIcon, DocumentIcon, PhotoIcon } from '@heroicons/react/24/outline';
 import { Creation } from '../services/indexedDB';
@@ -21,7 +17,7 @@ export const CreationHistory: React.FC<CreationHistoryProps> = ({ history, onSel
     <div className="w-full animate-in fade-in slide-in-from-bottom-8 duration-700">
       <div className="flex items-center space-x-3 mb-3 px-2">
         <ClockIcon className="w-4 h-4 text-zinc-500" />
-        <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-500">Project History</h2>
+        <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-500">Board History</h2>
         <div className="h-px flex-1 bg-zinc-800"></div>
       </div>
 

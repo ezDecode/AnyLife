@@ -1,7 +1,3 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
-*/
 import React, { useState, useEffect, useRef } from 'react';
 import { Hero } from './components/Hero';
 import { InputArea } from './components/InputArea';
@@ -12,10 +8,14 @@ import { bringToLife } from './services/gemini';
 import { db, Creation } from './services/indexedDB';
 import { ArrowUpTrayIcon } from '@heroicons/react/24/solid';
 
+import { ApiKeyModal } from './components/ApiKeyModal';
+
 const App: React.FC = () => {
   const [activeCreation, setActiveCreation] = useState<Creation | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [history, setHistory] = useState<Creation[]>([]);
+  const [apiKey, setApiKey] = useState<string>('');
+  const [showApiKeyModal, setShowApiKeyModal] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const { toasts, addToast, removeToast } = useToast();
 
@@ -32,7 +32,16 @@ const App: React.FC = () => {
         if (loadedHistory.length > 0) {
           setHistory(loadedHistory);
         }
-        // If no history, user starts fresh - they'll create their own artifacts!
+
+        // Check for stored API Key
+        const storedKey = await db.getApiKey();
+        if (storedKey) {
+          setApiKey(storedKey);
+        } else {
+          // If no key found, show modal
+          setShowApiKeyModal(true);
+        }
+
       } catch (error) {
         console.error("Failed to initialize IndexedDB:", error);
         // Fallback: continue without persistence
@@ -60,6 +69,18 @@ const App: React.FC = () => {
     saveHistory();
   }, [history]);
 
+  const handleSaveApiKey = async (key: string) => {
+    try {
+      await db.saveApiKey(key);
+      setApiKey(key);
+      setShowApiKeyModal(false);
+      addToast("API Key saved successfully!", 'success');
+    } catch (error) {
+      console.error("Failed to save API key:", error);
+      addToast("Failed to save API key locally.", 'error');
+    }
+  };
+
   // Helper to convert file to base64
   const fileToBase64 = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -79,6 +100,12 @@ const App: React.FC = () => {
   };
 
   const handleGenerate = async (promptText: string, file?: File) => {
+    if (!apiKey && !process.env.API_KEY) {
+      setShowApiKeyModal(true);
+      addToast("Please enter your API Key to continue.", 'info');
+      return;
+    }
+
     setIsGenerating(true);
     // Clear active creation to show loading state
     setActiveCreation(null);
@@ -92,7 +119,7 @@ const App: React.FC = () => {
         mimeType = file.type.toLowerCase();
       }
 
-      const html = await bringToLife(promptText, imageBase64, mimeType);
+      const html = await bringToLife(promptText, imageBase64, mimeType, apiKey);
 
       if (html) {
         const newCreation: Creation = {
@@ -105,12 +132,14 @@ const App: React.FC = () => {
         };
         setActiveCreation(newCreation);
         setHistory(prev => [newCreation, ...prev]);
-        addToast('✨ Application generated successfully!', 'success');
+        addToast('✨ Visualisation Board generated successfully!', 'success');
       }
 
     } catch (error) {
       console.error("Failed to generate:", error);
       addToast("Generation failed. Please verify your API key and try again.", 'error', 5000);
+      // If generation fails, it might be an invalid key. Show modal again?
+      // setShowApiKeyModal(true); 
     } finally {
       setIsGenerating(false);
     }
@@ -246,6 +275,13 @@ const App: React.FC = () => {
 
       {/* Toast Notifications */}
       <ToastContainer toasts={toasts} onRemove={removeToast} />
+
+      {/* API Key Modal */}
+      <ApiKeyModal
+        isOpen={showApiKeyModal}
+        onSave={handleSaveApiKey}
+        onClose={() => setShowApiKeyModal(false)}
+      />
     </div>
   );
 };

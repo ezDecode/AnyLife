@@ -1,7 +1,4 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
+
 import React, { useCallback, useState, useEffect } from 'react';
 import { ArrowUpTrayIcon, CpuChipIcon } from '@heroicons/react/24/outline';
 
@@ -13,12 +10,12 @@ interface InputAreaProps {
 
 const CyclingText = () => {
   const words = [
-    "a dashboard layout",
-    "a landing page design",
-    "a mobile app screen",
-    "a component library",
-    "a data visualization",
-    "an admin panel"
+    "a meeting summary",
+    "a study guide",
+    "a system architecture",
+    "a project timeline",
+    "a mind map",
+    "a research board"
   ];
   const [index, setIndex] = useState(0);
   const [fade, setFade] = useState(true);
@@ -127,7 +124,7 @@ export const InputArea: React.FC<InputAreaProps> = ({ onGenerate, isGenerating, 
               <h3 className="text-xl sm:text-2xl text-zinc-200 leading-tight font-medium tracking-tight flex flex-wrap items-center justify-center gap-x-2">
                 <span className="text-zinc-400">Convert</span>
                 <CyclingText />
-                <span className="text-zinc-400">to code</span>
+                <span className="text-zinc-400">to Visualisation Board</span>
               </h3>
               <p className="text-zinc-600 text-xs sm:text-sm font-normal tracking-wide uppercase">
                 Drag & Drop <span className="mx-2 text-zinc-800">|</span> Click to Upload

@@ -1,7 +1,3 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
-*/
 import React, { useEffect, useState, useRef } from 'react';
 import { ArrowDownTrayIcon, PlusIcon, ViewColumnsIcon, DocumentIcon, CodeBracketIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { Creation } from '../services/indexedDB';
@@ -233,8 +229,8 @@ export const LivePreview: React.FC<LivePreviewProps> = ({ creation, isLoading, i
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
-                <h3 className="text-zinc-100 font-mono text-lg tracking-tight">Analyzing Visual Input</h3>
-                <p className="text-zinc-500 text-sm mt-2">Gemini is processing your design...</p>
+                <h3 className="text-zinc-100 font-mono text-lg tracking-tight">Creating Visualisation Board</h3>
+                <p className="text-zinc-500 text-sm mt-2">Gemini is organizing your notes...</p>
               </div>
 
               {/* Progress Bar */}
@@ -244,10 +240,10 @@ export const LivePreview: React.FC<LivePreviewProps> = ({ creation, isLoading, i
 
               {/* Terminal Steps */}
               <div className="border border-zinc-800 bg-black/50 rounded-lg p-4 space-y-3 font-mono text-sm">
-                <LoadingStep text="Detecting layout structure" active={loadingStep === 0} completed={loadingStep > 0} />
-                <LoadingStep text="Identifying components" active={loadingStep === 1} completed={loadingStep > 1} />
-                <LoadingStep text="Generating production code" active={loadingStep === 2} completed={loadingStep > 2} />
-                <LoadingStep text="Rendering application" active={loadingStep === 3} completed={loadingStep > 3} />
+                <LoadingStep text="Analyzing visual content" active={loadingStep === 0} completed={loadingStep > 0} />
+                <LoadingStep text="Extracting key information" active={loadingStep === 1} completed={loadingStep > 1} />
+                <LoadingStep text="Structuring visualisation board" active={loadingStep === 2} completed={loadingStep > 2} />
+                <LoadingStep text="Rendering board" active={loadingStep === 3} completed={loadingStep > 3} />
               </div>
             </div>
           </div>
