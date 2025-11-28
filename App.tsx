@@ -10,6 +10,27 @@ import { ArrowUpTrayIcon } from '@heroicons/react/24/solid';
 
 import { ApiKeyModal } from './components/ApiKeyModal';
 
+// Fallback UUID generator for environments where crypto.randomUUID is not available
+const generateUUID = (): string => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  // Fallback using crypto.getRandomValues
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const r = crypto.getRandomValues(new Uint8Array(1))[0] % 16;
+      const v = c === 'x' ? r : (r & 0x3) | 0x8;
+      return v.toString(16);
+    });
+  }
+  // Final fallback using Math.random
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+};
+
 const App: React.FC = () => {
   const [activeCreation, setActiveCreation] = useState<Creation | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -123,7 +144,7 @@ const App: React.FC = () => {
 
       if (html) {
         const newCreation: Creation = {
-          id: crypto.randomUUID(),
+          id: generateUUID(),
           name: file ? file.name : 'New Creation',
           html: html,
           // Store the full data URL for easy display
@@ -173,7 +194,7 @@ const App: React.FC = () => {
           const importedCreation: Creation = {
             ...parsed,
             timestamp: new Date(parsed.timestamp || Date.now()),
-            id: parsed.id || crypto.randomUUID()
+            id: parsed.id || generateUUID()
           };
 
           // Add to history if not already there (by ID check)

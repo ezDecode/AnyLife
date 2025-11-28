@@ -35,8 +35,15 @@ const PdfRenderer = ({ dataUrl }: { dataUrl: string }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const renderTaskRef = useRef<any>(null);
+  const renderIdRef = useRef(0);
+  const isRenderingRef = useRef(false);
 
   useEffect(() => {
+    // Increment render ID to track this specific render attempt
+    const currentRenderId = ++renderIdRef.current;
+    let isCancelled = false;
+
     const renderPdf = async () => {
       if (!window.pdfjsLib) {
         setError("PDF library not initialized");
@@ -44,41 +51,111 @@ const PdfRenderer = ({ dataUrl }: { dataUrl: string }) => {
         return;
       }
 
+      // Wait if another render is in progress
+      while (isRenderingRef.current) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+        if (isCancelled || currentRenderId !== renderIdRef.current) return;
+      }
+
+      // Cancel any ongoing render task
+      if (renderTaskRef.current) {
+        try {
+          renderTaskRef.current.cancel();
+          await new Promise(resolve => setTimeout(resolve, 10));
+        } catch (e) {
+          // Ignore cancellation errors
+        }
+        renderTaskRef.current = null;
+      }
+
+      if (isCancelled || currentRenderId !== renderIdRef.current) return;
+
+      isRenderingRef.current = true;
+
       try {
         setLoading(true);
+        setError(null);
+        
         // Load the document
         const loadingTask = window.pdfjsLib.getDocument(dataUrl);
         const pdf = await loadingTask.promise;
 
+        if (isCancelled || currentRenderId !== renderIdRef.current) {
+          isRenderingRef.current = false;
+          return;
+        }
+
         // Get the first page
         const page = await pdf.getPage(1);
 
-        const canvas = canvasRef.current;
-        if (!canvas) return;
+        if (isCancelled || currentRenderId !== renderIdRef.current) {
+          isRenderingRef.current = false;
+          return;
+        }
 
-        const context = canvas.getContext('2d');
+        const canvas = canvasRef.current;
+        if (!canvas) {
+          isRenderingRef.current = false;
+          return;
+        }
+
+        // Create a new canvas context to avoid conflicts
+        const context = canvas.getContext('2d', { willReadFrequently: false });
+        if (!context) {
+          isRenderingRef.current = false;
+          return;
+        }
 
         // Calculate scale to make it look good (High DPI)
         const viewport = page.getViewport({ scale: 2.0 });
 
-        canvas.height = viewport.height;
+        // Reset canvas dimensions (this also clears the canvas)
         canvas.width = viewport.width;
+        canvas.height = viewport.height;
 
         const renderContext = {
           canvasContext: context,
           viewport: viewport,
         };
 
-        await page.render(renderContext).promise;
-        setLoading(false);
-      } catch (err) {
+        const renderTask = page.render(renderContext);
+        renderTaskRef.current = renderTask;
+
+        await renderTask.promise;
+        
+        if (!isCancelled && currentRenderId === renderIdRef.current) {
+          setLoading(false);
+        }
+      } catch (err: any) {
+        // Ignore cancellation errors
+        if (err?.name === 'RenderingCancelledException') {
+          isRenderingRef.current = false;
+          return;
+        }
         console.error("Error rendering PDF:", err);
-        setError("Could not render PDF preview.");
-        setLoading(false);
+        if (!isCancelled && currentRenderId === renderIdRef.current) {
+          setError("Could not render PDF preview.");
+          setLoading(false);
+        }
+      } finally {
+        isRenderingRef.current = false;
       }
     };
 
     renderPdf();
+
+    return () => {
+      isCancelled = true;
+      // Cancel any ongoing render task on cleanup
+      if (renderTaskRef.current) {
+        try {
+          renderTaskRef.current.cancel();
+        } catch (e) {
+          // Ignore cancellation errors
+        }
+        renderTaskRef.current = null;
+      }
+    };
   }, [dataUrl]);
 
   if (error) {
