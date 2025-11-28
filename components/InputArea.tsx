@@ -8,7 +8,7 @@ interface InputAreaProps {
   disabled?: boolean;
 }
 
-const CyclingText = () => {
+const AnimatedPlaceholderText = () => {
   const words = [
     "a meeting summary",
     "a study guide",
@@ -45,7 +45,7 @@ const CyclingText = () => {
 export const InputArea: React.FC<InputAreaProps> = ({ onGenerate, isGenerating, disabled = false }) => {
   const [isDragging, setIsDragging] = useState(false);
 
-  const handleFile = (file: File) => {
+  const processUploadedFile = (file: File) => {
     if (file.type.startsWith('image/') || file.type === 'application/pdf') {
       onGenerate("", file);
     } else {
@@ -53,9 +53,9 @@ export const InputArea: React.FC<InputAreaProps> = ({ onGenerate, isGenerating, 
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const onFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      handleFile(e.target.files[0]);
+      processUploadedFile(e.target.files[0]);
     }
   };
 
@@ -64,7 +64,7 @@ export const InputArea: React.FC<InputAreaProps> = ({ onGenerate, isGenerating, 
     setIsDragging(false);
     if (disabled || isGenerating) return;
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFile(e.dataTransfer.files[0]);
+      processUploadedFile(e.dataTransfer.files[0]);
     }
   }, [disabled, isGenerating]);
 
@@ -123,7 +123,7 @@ export const InputArea: React.FC<InputAreaProps> = ({ onGenerate, isGenerating, 
             <div className="space-y-3">
               <h3 className="text-xl sm:text-2xl text-zinc-200 leading-tight font-medium tracking-tight flex flex-wrap items-center justify-center gap-x-2">
                 <span className="text-zinc-400">Convert</span>
-                <CyclingText />
+                <AnimatedPlaceholderText />
                 <span className="text-zinc-400">to Visualisation Board</span>
               </h3>
               <p className="text-zinc-600 text-xs sm:text-sm font-normal tracking-wide uppercase">
@@ -136,7 +136,7 @@ export const InputArea: React.FC<InputAreaProps> = ({ onGenerate, isGenerating, 
             type="file"
             accept="image/*,application/pdf"
             className="hidden"
-            onChange={handleFileChange}
+            onChange={onFileInputChange}
             disabled={isGenerating || disabled}
           />
         </label>

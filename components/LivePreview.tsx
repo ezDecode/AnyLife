@@ -208,7 +208,7 @@ export const LivePreview: React.FC<LivePreviewProps> = ({ creation, isLoading, i
     }
   }, [creation]);
 
-  const handleExport = () => {
+  const exportCreationAsJson = () => {
     if (!creation) return;
     const dataStr = JSON.stringify(creation, null, 2);
     const blob = new Blob([dataStr], { type: "application/json" });
@@ -274,7 +274,7 @@ export const LivePreview: React.FC<LivePreviewProps> = ({ creation, isLoading, i
               )}
 
               <button
-                onClick={handleExport}
+                onClick={exportCreationAsJson}
                 title="Download as JSON"
                 className="text-zinc-500 hover:text-zinc-300 transition-colors p-1.5 rounded-md hover:bg-zinc-800"
               >

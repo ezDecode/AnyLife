@@ -38,7 +38,7 @@ EXAMPLE OUTPUT:
 
 IMPORTANT: Output ONLY the {{GENERATE_IMAGE: ...}} tag. Nothing else.`;
 
-async function generateImage(prompt: string, apiKey?: string): Promise<string | null> {
+async function generateImageFromPrompt(prompt: string, apiKey?: string): Promise<string | null> {
   try {
     console.log(`[Imagen] Requesting image for: ${prompt}`);
 
@@ -74,7 +74,7 @@ async function generateImage(prompt: string, apiKey?: string): Promise<string | 
   }
 }
 
-export async function bringToLife(prompt: string, fileBase64?: string, mimeType?: string, apiKey?: string): Promise<string> {
+export async function generateVisualSummary(prompt: string, fileBase64?: string, mimeType?: string, apiKey?: string): Promise<string> {
   const parts: any[] = [];
 
   // Use provided key or fallback to env
@@ -126,7 +126,7 @@ export async function bringToLife(prompt: string, fileBase64?: string, mimeType?
       const imagePrompt = match[1].trim();
       console.log(`[Visual Summary] Generating image for: ${imagePrompt.substring(0, 100)}...`);
       
-      const base64Image = await generateImage(imagePrompt, apiKey);
+      const base64Image = await generateImageFromPrompt(imagePrompt, apiKey);
       
       if (base64Image) {
         // Return a simple HTML wrapper that displays just the generated image
@@ -187,7 +187,7 @@ export async function bringToLife(prompt: string, fileBase64?: string, mimeType?
       // If no image tag was found, try to use the entire response as an image prompt
       console.log("[Visual Summary] No image tag found, using response as prompt...");
       const fallbackPrompt = text.substring(0, 500).replace(/[<>{}]/g, '');
-      const base64Image = await generateImage(fallbackPrompt, apiKey);
+      const base64Image = await generateImageFromPrompt(fallbackPrompt, apiKey);
       
       if (base64Image) {
         return `<!DOCTYPE html>

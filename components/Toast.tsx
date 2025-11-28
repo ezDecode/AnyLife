@@ -111,15 +111,15 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onRemove
 export const useToast = () => {
     const [toasts, setToasts] = useState<Toast[]>([]);
 
-    const addToast = (message: string, type: ToastType = 'info', duration?: number) => {
+    const showToast = (message: string, type: ToastType = 'info', duration?: number) => {
         const id = generateUUID();
         const toast: Toast = { id, message, type, duration };
         setToasts((prev) => [...prev, toast]);
     };
 
-    const removeToast = (id: string) => {
+    const dismissToast = (id: string) => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
     };
 
-    return { toasts, addToast, removeToast };
+    return { toasts, showToast, dismissToast };
 };

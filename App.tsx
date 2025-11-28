@@ -4,7 +4,7 @@ import { InputArea } from './components/InputArea';
 import { LivePreview } from './components/LivePreview';
 import { CreationHistory } from './components/CreationHistory';
 import { ToastContainer, useToast } from './components/Toast';
-import { bringToLife } from './services/gemini';
+import { generateVisualSummary } from './services/gemini';
 import { db, Creation } from './services/indexedDB';
 import { ArrowUpTrayIcon } from '@heroicons/react/24/solid';
 
@@ -38,7 +38,7 @@ const App: React.FC = () => {
   const [apiKey, setApiKey] = useState<string>('');
   const [showApiKeyModal, setShowApiKeyModal] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
-  const { toasts, addToast, removeToast } = useToast();
+  const { toasts, showToast, dismissToast } = useToast();
 
   // Initialize IndexedDB and load history on mount
   useEffect(() => {
@@ -66,7 +66,7 @@ const App: React.FC = () => {
       } catch (error) {
         console.error("Failed to initialize IndexedDB:", error);
         // Fallback: continue without persistence
-        addToast("Unable to initialize local storage. Creations won't be saved.", 'warning', 5000);
+        showToast("Unable to initialize local storage. Creations won't be saved.", 'warning', 5000);
       }
     };
 
@@ -95,10 +95,10 @@ const App: React.FC = () => {
       await db.saveApiKey(key);
       setApiKey(key);
       setShowApiKeyModal(false);
-      addToast("API Key saved successfully!", 'success');
+      showToast("API Key saved successfully!", 'success');
     } catch (error) {
       console.error("Failed to save API key:", error);
-      addToast("Failed to save API key locally.", 'error');
+      showToast("Failed to save API key locally.", 'error');
     }
   };
 
@@ -123,7 +123,7 @@ const App: React.FC = () => {
   const handleGenerate = async (promptText: string, file?: File) => {
     if (!apiKey && !process.env.API_KEY) {
       setShowApiKeyModal(true);
-      addToast("Please enter your API Key to continue.", 'info');
+      showToast("Please enter your API Key to continue.", 'info');
       return;
     }
 
@@ -140,7 +140,7 @@ const App: React.FC = () => {
         mimeType = file.type.toLowerCase();
       }
 
-      const html = await bringToLife(promptText, imageBase64, mimeType, apiKey);
+      const html = await generateVisualSummary(promptText, imageBase64, mimeType, apiKey);
 
       if (html) {
         const newCreation: Creation = {
@@ -153,12 +153,12 @@ const App: React.FC = () => {
         };
         setActiveCreation(newCreation);
         setHistory(prev => [newCreation, ...prev]);
-        addToast('✨ Visualisation Board generated successfully!', 'success');
+        showToast('✨ Visual Summary generated successfully!', 'success');
       }
 
     } catch (error) {
       console.error("Failed to generate:", error);
-      addToast("Generation failed. Please verify your API key and try again.", 'error', 5000);
+      showToast("Generation failed. Please verify your API key and try again.", 'error', 5000);
       // If generation fails, it might be an invalid key. Show modal again?
       // setShowApiKeyModal(true); 
     } finally {
@@ -166,20 +166,20 @@ const App: React.FC = () => {
     }
   };
 
-  const handleReset = () => {
+  const resetActiveCreation = () => {
     setActiveCreation(null);
     setIsGenerating(false);
   };
 
-  const handleSelectCreation = (creation: Creation) => {
+  const selectCreationFromHistory = (creation: Creation) => {
     setActiveCreation(creation);
   };
 
-  const handleImportClick = () => {
+  const triggerImportDialog = () => {
     importInputRef.current?.click();
   };
 
-  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const processImportedFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -205,13 +205,13 @@ const App: React.FC = () => {
 
           // Set as active immediately
           setActiveCreation(importedCreation);
-          addToast("Creation imported successfully!", 'success');
+          showToast("Creation imported successfully!", 'success');
         } else {
-          addToast("Invalid file format. Please upload a valid creation file.", 'error');
+          showToast("Invalid file format. Please upload a valid creation file.", 'error');
         }
       } catch (err) {
         console.error("Import error", err);
-        addToast("Import failed. Please check the file and try again.", 'error');
+        showToast("Import failed. Please check the file and try again.", 'error');
       }
       // Reset input
       if (importInputRef.current) importInputRef.current.value = '';
@@ -253,7 +253,7 @@ const App: React.FC = () => {
         {/* 3. History Section & Footer - Stays at bottom */}
         <div className="flex-shrink-0 pb-6 w-full mt-auto flex flex-col items-center gap-6">
           <div className="w-full px-2 md:px-0">
-            <CreationHistory history={history} onSelect={handleSelectCreation} />
+            <CreationHistory history={history} onSelect={selectCreationFromHistory} />
           </div>
 
           <a
@@ -272,13 +272,13 @@ const App: React.FC = () => {
         creation={activeCreation}
         isLoading={isGenerating}
         isFocused={isFocused}
-        onReset={handleReset}
+        onReset={resetActiveCreation}
       />
 
       {/* Subtle Import Button (Bottom Right) */}
       <div className="fixed bottom-4 right-4 z-50">
         <button
-          onClick={handleImportClick}
+          onClick={triggerImportDialog}
           className="flex items-center space-x-2 p-2 text-zinc-500 hover:text-zinc-300 transition-colors opacity-60 hover:opacity-100"
           title="Import Artifact"
         >
@@ -288,14 +288,14 @@ const App: React.FC = () => {
         <input
           type="file"
           ref={importInputRef}
-          onChange={handleImportFile}
+          onChange={processImportedFile}
           accept=".json"
           className="hidden"
         />
       </div>
 
       {/* Toast Notifications */}
-      <ToastContainer toasts={toasts} onRemove={removeToast} />
+      <ToastContainer toasts={toasts} onRemove={dismissToast} />
 
       {/* API Key Modal */}
       <ApiKeyModal
